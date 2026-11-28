@@ -275,6 +275,17 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
     auto isFree = [&](int x, int y) { return !blocked.contains(cellKey(x, y)); };
     auto isOpen = [&](int x, int y) { return !solidish.contains(cellKey(x, y)); };
 
+    // Conservative clearance test used for large visual pieces. It treats every
+    // non-decoration object as occupied, including hazards, portals and triggers.
+    auto clearAround = [&](float x, float y, int radius) {
+        int cx = static_cast<int>(std::floor(x / CELL));
+        int cy = static_cast<int>(std::floor(y / CELL));
+        for (int ox = -radius; ox <= radius; ++ox)
+            for (int oy = -radius; oy <= radius; ++oy)
+                if (!isFree(cx + ox, cy + oy)) return false;
+        return true;
+    };
+
     // ---- 2. Outlines + glow on every exposed face ----------------------------
     if ((opt.outlines || opt.glow)) {
         auto face = [&](int cx, int cy, float rot) {
@@ -296,7 +307,8 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         float p = scaled(preset.topChance);
         for (auto c : src) {
             if (em.full()) break;
-            if (!isFree(c.x, c.y + 1)) continue;
+            if (!isFree(c.x, c.y + 1) || !isFree(c.x - 1, c.y + 1) ||
+                !isFree(c.x + 1, c.y + 1) || !isFree(c.x, c.y + 2)) continue;
             if (!rng.chance(p)) continue;
             if (auto piece = pickPiece(preset.top, rng)) place(*piece, c.x, c.y, Face::Top);
         }
@@ -318,7 +330,9 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         float p = scaled(preset.hangChance);
         for (auto c : src) {
             if (em.full()) break;
-            if (c.y - 1 < 0 || !isFree(c.x, c.y - 1)) continue;
+            if (c.y - 1 < 0 || !isFree(c.x, c.y - 1) ||
+                !isFree(c.x - 1, c.y - 1) || !isFree(c.x + 1, c.y - 1) ||
+                !isFree(c.x, c.y - 2)) continue;
             if (!rng.chance(p)) continue;
             if (auto piece = pickPiece(preset.hang, rng)) place(*piece, c.x, c.y, Face::Bottom);
         }
@@ -333,9 +347,11 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         if (!eligible.empty()) {
             for (auto c : src) {
                 if (em.full()) break;
-                if (isFree(c.x + 1, c.y) && rng.chance(p))
+                if (isFree(c.x + 1, c.y) && isFree(c.x + 1, c.y - 1) &&
+                    isFree(c.x + 1, c.y + 1) && rng.chance(p))
                     place(*eligible[rng.next() % eligible.size()], c.x, c.y, Face::Right);
-                if (isFree(c.x - 1, c.y) && rng.chance(p))
+                if (isFree(c.x - 1, c.y) && isFree(c.x - 1, c.y - 1) &&
+                    isFree(c.x - 1, c.y + 1) && rng.chance(p))
                     place(*eligible[rng.next() % eligible.size()], c.x, c.y, Face::Left);
             }
         }
@@ -346,44 +362,105 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         float p = scaled(preset.propChance);
         for (auto c : src) {
             if (em.full()) break;
-            if (!isFree(c.x, c.y + 1) || !rng.chance(p)) continue;
+            if (!isFree(c.x, c.y + 1) || !isFree(c.x - 1, c.y + 1) ||
+                !isFree(c.x + 1, c.y + 1) || !isFree(c.x, c.y + 2) ||
+                !rng.chance(p)) continue;
             if (auto piece = pickPiece(preset.props, rng)) place(*piece, c.x, c.y, Face::Top);
         }
     }
 
-    // ---- 8. Background shapes scattered around the layout --------------------
+    // ---- 8. Layered mechanical clusters in safe background pockets ----------
+    // Prefer recognizable gear objects for the main hub. Every emitted ID still
+    // comes from the curated decoration-only preset tables.
     if (opt.background && !preset.bg.empty() && preset.bgChance > 0.f) {
-        float spacing = 260.f - (260.f - 100.f) * d;
-        float x0 = (minCx - 3) * CELL, x1 = (maxCx + 3) * CELL;
-        float y0 = std::max(0.f, (minCy - 6) * CELL), y1 = (maxCy + 10) * CELL;
+        auto isGearId = [](int id) {
+            return id == 85 || id == 86 || id == 87 || id == 678 || id == 679;
+        };
+        std::vector<Piece const*> gears;
+        std::vector<Piece const*> accents;
+        for (auto const& piece : preset.bg) {
+            if (isGearId(piece.id)) gears.push_back(&piece);
+            else accents.push_back(&piece);
+        }
+        for (auto const& piece : preset.props) {
+            if (isGearId(piece.id)) gears.push_back(&piece);
+            else if (accents.size() < 12) accents.push_back(&piece);
+        }
+        if (gears.empty()) {
+            for (auto const& piece : preset.bg) gears.push_back(&piece);
+        }
+        if (accents.empty()) {
+            for (auto const& piece : preset.bg) accents.push_back(&piece);
+        }
+
+        // Wider spacing at low density prevents the old "random pile" effect.
+        float spacing = 470.f - 190.f * d;
+        float x0 = (minCx - 4) * CELL;
+        float x1 = (maxCx + 4) * CELL;
+        float y0 = std::max(0.f, (minCy - 8) * CELL);
+        float y1 = (maxCy + 12) * CELL;
+        std::unordered_set<int64_t> reserved;
+
+        auto reserveCluster = [&](int cx, int cy) {
+            for (int ox = -5; ox <= 5; ++ox)
+                for (int oy = -5; oy <= 5; ++oy)
+                    reserved.insert(cellKey(cx + ox, cy + oy));
+        };
+
         for (float gx = x0; gx <= x1 && !em.full(); gx += spacing) {
             for (float gy = y0; gy <= y1 && !em.full(); gy += spacing) {
-                if (!rng.chance(preset.bgChance)) continue;
-                float x = gx + rng.range(-spacing * 0.45f, spacing * 0.45f);
-                float y = gy + rng.range(-spacing * 0.45f, spacing * 0.45f);
-                if (y < 0.f) continue;
+                if (!rng.chance(std::clamp(0.42f + 0.38f * d, 0.42f, 0.80f))) continue;
+                float x = gx + rng.range(-spacing * 0.12f, spacing * 0.12f);
+                float y = gy + rng.range(-spacing * 0.12f, spacing * 0.12f);
+                if (y < 0.f || !clearAround(x, y, 2)) continue;
+
                 int cx = static_cast<int>(std::floor(x / CELL));
                 int cy = static_cast<int>(std::floor(y / CELL));
-                // Background pieces can be several cells wide. Keep a generous
-                // two-cell safety buffer around every gameplay object (blocks,
-                // hazards, portals, orbs and triggers), not just the centre cell.
-                bool safe = true;
-                for (int ox = -2; ox <= 2 && safe; ++ox) {
-                    for (int oy = -2; oy <= 2; ++oy) {
-                        if (!isFree(cx + ox, cy + oy)) {
-                            safe = false;
-                            break;
-                        }
-                    }
+                if (reserved.contains(cellKey(cx, cy))) continue;
+
+                // Main hub: large gear, placed behind the playable layout.
+                Piece const* hub = gears[rng.next() % gears.size()];
+                float hubLo = std::max(2.0f, std::min(hub->scaleMin, 3.6f));
+                float hubHi = std::max(hubLo, std::min(hub->scaleMax, 4.1f));
+                float hubScale = rng.range(hubLo, hubHi);
+                float hubRot = hub->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                em.object(hub->id, x, y, hubRot, hubScale, false, false,
+                          hub->main, hub->detail, -3, -12);
+
+                // Three smaller gears form an intentional orbit around the hub.
+                float orbit = rng.range(78.f, 108.f);
+                float angles[3] = {35.f, 155.f, 275.f};
+                for (int i = 0; i < 3 && !em.full(); ++i) {
+                    Piece const* gear = gears[rng.next() % gears.size()];
+                    float rad = angles[i] * 0.0174532925f;
+                    float sx = x + std::cos(rad) * orbit;
+                    float sy = y + std::sin(rad) * orbit;
+                    if (!clearAround(sx, sy, 1)) continue;
+                    float lo = std::max(0.85f, std::min(gear->scaleMin, 1.25f));
+                    float hi = std::max(lo, std::min(gear->scaleMax, 1.65f));
+                    float scale = rng.range(lo, hi);
+                    float rot = gear->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                    em.object(gear->id, sx, sy, rot, scale, false, false,
+                              gear->main, gear->detail, -3, -11);
                 }
-                if (!safe) continue;
-                Piece const* piece = pickPiece(preset.bg, rng);
-                if (!piece) continue;
-                float s = rng.range(piece->scaleMin, piece->scaleMax);
-                float rot = piece->randomRot ? rng.range(0.f, 360.f) : 0.f;
-                bool fx = piece->flipX && rng.chance(0.5f);
-                em.object(piece->id, x, y, rot, s, fx, false, piece->main, piece->detail,
-                          piece->zLayer, piece->zOrder);
+
+                // Two small signature shapes add rings / geometry around each hub.
+                for (int i = 0; i < 2 && !em.full() && !accents.empty(); ++i) {
+                    Piece const* detail = accents[rng.next() % accents.size()];
+                    float angle = (i == 0 ? 95.f : 220.f) * 0.0174532925f;
+                    float radius = rng.range(118.f, 145.f);
+                    float sx = x + std::cos(angle) * radius;
+                    float sy = y + std::sin(angle) * radius;
+                    if (!clearAround(sx, sy, 1)) continue;
+                    float lo = std::max(0.85f, std::min(detail->scaleMin, 1.35f));
+                    float hi = std::max(lo, std::min(detail->scaleMax, 1.85f));
+                    float scale = rng.range(lo, hi);
+                    float rot = detail->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                    em.object(detail->id, sx, sy, rot, scale, false, false,
+                              detail->main, detail->detail, -3, -10);
+                }
+
+                reserveCluster(cx, cy);
             }
         }
     }
