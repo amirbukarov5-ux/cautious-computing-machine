@@ -28,7 +28,7 @@ struct LayoutObject {
 
 struct Options {
     int      presetIndex = 0;
-    float    density = 0.6f;    // 0..1
+    float    density = 0.8f;    // 0..1
     uint32_t seed = 1;
 
     bool outlines    = true;
