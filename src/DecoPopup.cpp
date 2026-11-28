@@ -181,7 +181,6 @@ void DecoPopup::buildUI() {
     m_promptInput = TextInput::create(310.f, "Describe style, color, density...", "chatFont.fnt");
     m_promptInput->setScale(0.75f);
     m_promptInput->setMaxCharCount(120);
-    m_promptInput->setAlignment(Label::Alignment::Left);
     m_promptInput->setID("autodecor-prompt-input");
     m_mainLayer->addChildAtPosition(m_promptInput, Anchor::Center, {-25.f, -76.f});
 
