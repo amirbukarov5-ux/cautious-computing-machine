@@ -11,16 +11,10 @@ using namespace geode::prelude;
 namespace autodeco {
 namespace {
 
-// Every object we create is tagged with the id of the run that created it.
-// The tag lives on the in-memory node only, so Undo / Remove work for the
-// current editor session.
 constexpr char const* kTag = "autodeco-run-id";
-
 int g_runCounter = 0;
-std::vector<int> g_runs;  // run ids that can still be undone, oldest first
+std::vector<int> g_runs;
 
-// Solid objects that are NOT a full 30x30 block (slabs and small blocks).
-// They occupy their cell but do not get edge decoration.
 bool isPartialId(int id) {
     static std::unordered_set<int> const ids = {
         40, 62, 63, 64, 65, 66, 68, 147, 170, 171, 172, 173, 174, 176, 192, 195, 196, 197,
@@ -61,9 +55,9 @@ std::vector<LayoutObject> collectLayout(LevelEditorLayer* lel, bool selectedOnly
     for (unsigned i = 0; i < all->count(); ++i) {
         auto obj = static_cast<GameObject*>(all->objectAtIndex(i));
         if (!obj) continue;
-        if (obj->getUserObject(kTag)) continue;        // our own output from this session
+        if (obj->getUserObject(kTag)) continue;
         int id = obj->m_objectID;
-        if (isDecoId(id)) continue;                     // our own output from an earlier session
+        if (isDecoId(id)) continue;
 
         LayoutObject lo;
         auto pos = obj->getPosition();
@@ -88,7 +82,6 @@ std::vector<LayoutObject> collectLayout(LevelEditorLayer* lel, bool selectedOnly
     return out;
 }
 
-// Removes every object tagged with `runId` (0 = any run). Returns how many.
 int removeTagged(LevelEditorLayer* lel, int runId) {
     auto all = lel->getAllObjects();
     if (!all) return 0;
@@ -128,7 +121,6 @@ RunResult decorateEditor(Options const& opt) {
         return res;
     }
 
-    // Re-decorating replaces the previous result instead of piling on top of it.
     if (opt.replaceLast && !g_runs.empty()) {
         res.removed = removeTagged(lel, g_runs.back());
         g_runs.pop_back();
@@ -143,13 +135,11 @@ RunResult decorateEditor(Options const& opt) {
 
     int runId = ++g_runCounter;
     int created = 0;
-    std::vector<GameObject*> hazards;
+    std::vector<GameObject*> unsafeObjects;
 
     for (auto const& chunk : gen.chunks) {
         auto allBefore = lel->getAllObjects();
         unsigned before = allBefore ? allBefore->count() : 0;
-
-        // noUndo = true (we have our own undo), noLimit = true (ignore the object limit)
         auto made = lel->createObjectsFromString(chunk, true, true);
 
         std::vector<GameObject*> fresh;
@@ -157,35 +147,35 @@ RunResult decorateEditor(Options const& opt) {
             for (unsigned i = 0; i < made->count(); ++i)
                 if (auto o = static_cast<GameObject*>(made->objectAtIndex(i))) fresh.push_back(o);
         } else if (auto allAfter = lel->getAllObjects()) {
-            // Fallback: new objects are appended to the object array.
             for (unsigned i = before; i < allAfter->count(); ++i)
                 if (auto o = static_cast<GameObject*>(allAfter->objectAtIndex(i))) fresh.push_back(o);
         }
 
         for (auto obj : fresh) {
+            // Generated level art must never introduce collision or hazard objects.
+            // Keep only visual decoration and triggers (e.g. palette color triggers).
+            auto type = obj->m_objectType;
+            if (type != GameObjectType::Decoration && type != GameObjectType::Trigger) {
+                unsafeObjects.push_back(obj);
+                continue;
+            }
             obj->setUserObject(kTag, CCInteger::create(runId));
-            // Safety net: decoration must never kill the player.
-            if (obj->m_objectType == GameObjectType::Hazard) hazards.push_back(obj);
             ++created;
         }
     }
 
-    for (auto obj : hazards) {
-        lel->removeObject(obj, true);
-        --created;
-    }
+    for (auto obj : unsafeObjects) lel->removeObject(obj, true);
     lel->dirtifyTriggers();
 
     if (created <= 0) {
-        res.message = "Nothing could be created. Is this GD version supported?";
+        res.message = "Nothing safe could be created. Try another preset.";
         return res;
     }
 
     g_runs.push_back(runId);
     res.ok = true;
     res.created = created;
-
-    res.message = fmt::format("Added {} objects around {} blocks", created, gen.sourceCount);
+    res.message = fmt::format("Added {} safe visual objects around {} blocks", created, gen.sourceCount);
     if (res.removed > 0) res.message += fmt::format(" (replaced {})", res.removed);
     if (gen.capped) res.message += " - object cap reached";
     return res;
