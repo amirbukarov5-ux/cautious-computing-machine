@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <unordered_set>
 
 namespace autodeco {
@@ -205,16 +206,21 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
     std::unordered_set<int64_t> solidish;  // solid blocks, slabs, slopes
     std::unordered_set<int64_t> blocked;   // anything that is not pure decoration
     std::unordered_set<int64_t> srcSet;
-    std::vector<Cell> src;                 // blocks that receive decoration
+    std::vector<Cell> src;
+    int layoutMinCx = std::numeric_limits<int>::max();
+    int layoutMaxCx = std::numeric_limits<int>::min();                 // blocks that receive decoration
 
     for (auto const& o : layout) {
         if (o.kind == Kind::Decoration) continue;
         int cx = static_cast<int>(std::floor(o.x / CELL));
         int cy = static_cast<int>(std::floor(o.y / CELL));
         int64_t k = cellKey(cx, cy);
+        layoutMinCx = std::min(layoutMinCx, cx);
+        layoutMaxCx = std::max(layoutMaxCx, cx);
         blocked.insert(k);
         if (o.kind == Kind::Solid || o.kind == Kind::Partial) solidish.insert(k);
-        if (o.kind == Kind::Solid && o.selected && srcSet.insert(k).second) src.push_back({cx, cy});
+        int sectionEnd = layoutMinCx + static_cast<int>((static_cast<long long>(layoutMaxCx - layoutMinCx) * std::clamp(opt.sectionPercent, 5, 100)) / 100);
+        if (o.kind == Kind::Solid && o.selected && cx <= sectionEnd && srcSet.insert(k).second) src.push_back({cx, cy});
     }
 
     if (src.empty()) {
@@ -471,7 +477,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
     // across the full level. Build that rhythm from each preset's own visual
     // object pool. Everything stays on a rear editor layer and outside occupied
     // gameplay cells; no collision or hazard IDs are introduced.
-    if (opt.background && !preset.bg.empty() && !em.full()) {
+    if (opt.background && opt.structures && !preset.bg.empty() && !em.full()) {
         std::vector<Piece const*> hubs;
         std::vector<Piece const*> details;
         std::vector<Piece const*> columns;
