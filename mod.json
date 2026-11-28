@@ -5,9 +5,9 @@
   },
   "id": "autodecor.mobile",
   "name": "AUTO DECOR",
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "developer": "AUTO DECOR Project",
-  "description": "Offline procedural level decoration with multiple visual presets for Geometry Dash.",
+  "description": "Offline procedural decorator with presets and natural-language style prompts.",
   "tags": [
     "editor",
     "utility",
