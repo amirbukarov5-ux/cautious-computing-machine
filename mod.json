@@ -89,7 +89,7 @@
       "type": "int",
       "name": "Max Objects Per Run",
       "description": "Safety cap on how many decoration objects one run may add. Lower this if the editor lags.",
-      "default": 8000,
+      "default": 16000,
       "min": 500,
       "max": 40000,
       "control": {
