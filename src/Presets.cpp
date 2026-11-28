@@ -417,6 +417,53 @@ Preset neonGrid() {
 }
 
 // ----------------------------------------------------------------------------
+Preset akashicRTX() {
+    Preset p;
+    p.name = "Akashic RTX";
+    p.description = "White, cyan and violet mechanical art.\nHuge gears, rings, chains and luminous geometry.";
+    p.palette = Palette{
+        .bg = rgb(10, 13, 22), .ground = rgb(23, 28, 42), .ground2 = rgb(35, 42, 60),
+        .line = rgb(220, 245, 255), .layout = rgb(36, 44, 58),
+        .primary = rgb(205, 235, 255), .secondary = rgb(80, 190, 220),
+        .accent = rgb(205, 145, 255), .dark = rgb(18, 25, 38),
+        .light = rgb(250, 252, 255), .glow = rgb(145, 220, 255)};
+    p.outlineId = 1202; p.outlineSlot = Slot::Light;
+    p.glowId = 503; p.glowSlot = Slot::Glow;
+    p.topChance = 0.38f; p.hangChance = 0.30f;
+    p.sideChance = 0.12f; p.propChance = 0.16f; p.bgChance = 0.82f;
+
+    p.top = {
+        side(P(134, 2.0f, 1.0f, 1.5f, 40, Slot::Light, Slot::Secondary)),
+        side(P(190, 1.5f, 1.0f, 1.3f, 90, Slot::Secondary, Slot::Light)),
+        P(1889, 1.5f, .9f, 1.1f, 30, Slot::Light, Slot::Accent),
+        P(19, 1.2f, 1.0f, 1.0f, 24, Slot::Dark, Slot::Light),
+        P(20, 1.0f, 1.0f, 1.0f, 20, Slot::Secondary, Slot::Light)
+    };
+    p.hang = {
+        fixed(P(41, 2.0f, 1.0f, 1.8f, 75, Slot::Dark, Slot::Secondary, 1, -3)),
+        fixed(P(110, 1.5f, 1.0f, 1.5f, 45, Slot::Secondary, Slot::Light, 1, -3)),
+        P(134, 1.2f, 1.0f, 1.3f, 40, Slot::Light, Slot::Accent)
+    };
+    p.props = {
+        spin(P(85, 2.5f, 1.5f, 2.8f, 30, Slot::Secondary, Slot::Dark, -1, -4)),
+        spin(P(86, 2.0f, 1.3f, 2.4f, 30, Slot::Accent, Slot::Dark, -1, -4)),
+        spin(P(678, 1.5f, 1.3f, 2.2f, 30, Slot::Light, Slot::Secondary, -1, -4)),
+        P(53, 1.0f, 1.0f, 1.5f, 30, Slot::Glow, Slot::Glow, 3, 4)
+    };
+    p.bg = {
+        spin(P(85, 3.0f, 3.5f, 6.5f, 30, Slot::Secondary, Slot::Dark, -3, -10)),
+        spin(P(86, 2.5f, 2.8f, 5.5f, 30, Slot::Accent, Slot::Dark, -3, -10)),
+        spin(P(678, 2.0f, 2.5f, 4.5f, 30, Slot::Light, Slot::Secondary, -3, -9)),
+        spin(P(394, 1.5f, 2.0f, 4.0f, 30, Slot::Secondary, Slot::Dark, -3, -9)),
+        P(236, 1.5f, 2.0f, 4.5f, 30, Slot::Light, Slot::Secondary, -3, -8),
+        P(997, 1.5f, 2.0f, 4.0f, 30, Slot::Accent, Slot::Secondary, -3, -8),
+        fixed(P(41, 1.5f, 1.0f, 2.0f, 75, Slot::Dark, Slot::Secondary, -3, -11)),
+        P(53, 1.0f, 1.5f, 3.0f, 30, Slot::Glow, Slot::Glow, -3, -7)
+    };
+    return p;
+}
+
+// ----------------------------------------------------------------------------
 Preset minimalClean() {
     Preset p;
     p.name = "Minimal Clean";
@@ -452,6 +499,7 @@ std::vector<Preset> buildAll() {
     v.push_back(toxicFactory());
     v.push_back(frostbite());
     v.push_back(neonGrid());
+    v.push_back(akashicRTX());
     v.push_back(minimalClean());
     v.push_back(chaosPlaceholder());
     return v;
