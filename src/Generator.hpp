@@ -45,6 +45,9 @@ struct Options {
     bool selectedOnly = false;
     bool replaceLast  = true;
 
+    bool overridePrimaryColor = false;
+    Rgb primaryColor{90, 180, 255};
+
     int  baseChannel   = 981;   // deco colour channels: base .. base+5
     bool recolorLayout = true;  // also colour the built-in "Obj" channel (default blocks)
     int  editorLayer   = 0;     // 0 = leave on the default editor layer
