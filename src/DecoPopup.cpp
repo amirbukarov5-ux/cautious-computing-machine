@@ -297,7 +297,7 @@ void DecoPopup::onApplyPrompt(CCObject*) {
     }
 
     auto parsed = autodecor::parsePrompt(m_promptInput->getString());
-    m_opt.presetIndex = presetForStyle(parsed.style);
+    m_opt.presetIndex = parsed.rainbow ? 9 : presetForStyle(parsed.style);
     m_opt.density = std::clamp(static_cast<float>(parsed.density) / 100.f, 0.05f, 1.f);
     m_opt.glow = parsed.glow;
     m_opt.overridePrimaryColor = parsed.hasPrimaryColor;
