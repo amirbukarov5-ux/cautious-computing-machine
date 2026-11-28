@@ -1,7 +1,10 @@
+
 name: AUTO DECOR Android Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
@@ -10,7 +13,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build
-        run: |
-          echo "Project files:"
-          ls -la
+      - name: Build Geode Android
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          target: Android64
+
+      - name: Upload GEODE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AUTO-DECOR-Android
+          path: ${{ steps.build.outputs.build-output }}
+          if-no-files-found: error
