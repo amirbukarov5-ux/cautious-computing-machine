@@ -53,7 +53,7 @@ struct Options {
     int  baseChannel   = 981;   // deco colour channels: base .. base+5
     bool recolorLayout = true;  // also colour the built-in "Obj" channel (default blocks)
     int  editorLayer   = 0;     // 0 = leave on the default editor layer
-    int  maxObjects    = 8000;
+    int  maxObjects    = 16000;
 };
 
 struct Output {
