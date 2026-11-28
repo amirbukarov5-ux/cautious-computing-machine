@@ -196,6 +196,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
     int idx = std::clamp(opt.presetIndex, 0, static_cast<int>(list.size()) - 1);
     Preset preset = list[static_cast<size_t>(idx)];
     if (preset.randomPalette) preset = makeChaos(opt.seed);
+    if (opt.overridePrimaryColor) preset.palette.primary = opt.primaryColor;
 
     float d = std::clamp(opt.density, 0.f, 1.f);
     auto scaled = [&](float base) { return std::clamp(base * (0.25f + 1.5f * d), 0.f, 1.f); };
