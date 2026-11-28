@@ -523,8 +523,21 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
             };
 
             for (float x = firstX; x <= lastX && !em.full(); x += step) {
-                // Find a clean band above the highest gameplay geometry.
-                float y = (maxCy + 4) * CELL;
+                // Follow the local height profile instead of placing every
+                // structure on one global ceiling line.
+                int centerCell = static_cast<int>(std::floor(x / CELL));
+                int spanCells = std::max(3, static_cast<int>(std::ceil(step / CELL * 0.55f)));
+                int localMinCy = std::numeric_limits<int>::max();
+                int localMaxCy = std::numeric_limits<int>::min();
+                for (auto const& cell : src) {
+                    if (std::abs(cell.x - centerCell) > spanCells) continue;
+                    localMinCy = std::min(localMinCy, cell.y);
+                    localMaxCy = std::max(localMaxCy, cell.y);
+                }
+                if (localMinCy == std::numeric_limits<int>::max()) continue;
+
+                // Find a clean band just above this segment of gameplay.
+                float y = (localMaxCy + 3) * CELL;
                 bool found = false;
                 for (int rise = 0; rise <= 8; ++rise) {
                     float candidate = y + rise * CELL;
@@ -579,8 +592,8 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
 
                 // A second, lower row is used only when the layout leaves a
                 // genuinely open lower band; it is never forced through blocks.
-                if (minCy >= 10 && !em.full()) {
-                    float lowerY = (minCy - 4) * CELL;
+                if (localMinCy >= 10 && !em.full()) {
+                    float lowerY = (localMinCy - 4) * CELL;
                     if (lowerY > 90.f && clearAround(x, lowerY, 2)) {
                         Piece const* lower = hubs[rng.next() % hubs.size()];
                         float lr = lower->randomRot ? rng.range(0.f, 360.f) : 0.f;
