@@ -503,7 +503,7 @@ Preset styledVariant(Preset const& a, Preset const& b, char const* name, float h
         for (size_t i = 0; i < count; ++i) {
             Piece piece;
             bool useLeft = (i % 2 == 0);
-            if ((useLeft && !left.empty()) || right.empty()) {
+            if (left.empty() && right.empty()) return result;\n            if ((useLeft && !left.empty()) || right.empty()) {
                 piece = left[(seed + i * 3u) % left.size()];
             } else {
                 piece = right[(seed * 7u + i * 5u) % right.size()];
@@ -594,7 +594,7 @@ std::vector<Preset> buildAll() {
         {"Blood Moon",    0.98f,  2, 1},
         {"Golden Age",    0.115f, 3, 5}
     };
-    for (size_t i = 0; i < std::size(variants); ++i) {
+    for (size_t i = 0; i < sizeof(variants) / sizeof(variants[0]); ++i) {
         auto const& def = variants[i];
         v.push_back(styledVariant(core[static_cast<size_t>(def.a)],
                                   core[static_cast<size_t>(def.b)],
