@@ -393,8 +393,9 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
             for (auto const& piece : preset.bg) accents.push_back(&piece);
         }
 
-        // Wider spacing at low density prevents the old "random pile" effect.
-        float spacing = 470.f - 190.f * d;
+        // Use a tighter, density-scaled grid so background clusters cover long levels more consistently.
+        // Each cluster is still gated by the conservative occupancy clearance test below.
+        float spacing = 390.f - 150.f * d;
         float x0 = (minCx - 4) * CELL;
         float x1 = (maxCx + 4) * CELL;
         float y0 = std::max(0.f, (minCy - 8) * CELL);
@@ -409,7 +410,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
 
         for (float gx = x0; gx <= x1 && !em.full(); gx += spacing) {
             for (float gy = y0; gy <= y1 && !em.full(); gy += spacing) {
-                if (!rng.chance(std::clamp(0.42f + 0.38f * d, 0.42f, 0.80f))) continue;
+                if (!rng.chance(std::clamp(0.62f + 0.30f * d, 0.62f, 0.92f))) continue;
                 float x = gx + rng.range(-spacing * 0.12f, spacing * 0.12f);
                 float y = gy + rng.range(-spacing * 0.12f, spacing * 0.12f);
                 if (y < 0.f || !clearAround(x, y, 4)) continue;
