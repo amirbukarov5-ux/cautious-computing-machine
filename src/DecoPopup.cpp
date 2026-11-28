@@ -49,8 +49,8 @@ int presetForStyle(std::string const& style) {
     if (style == "Matrix") return 5;
     if (style == "Crystal" || style == "Ice") return 6;
     if (style == "Neon Tech" || style == "Cyberpunk" || style == "Glow") return 7;
-    if (style == "Minimal") return 8;
-    if (style == "Rainbow" || style == "Glitch" || style == "Random") return 9;
+    if (style == "Minimal") return 9;
+    if (style == "Rainbow" || style == "Glitch" || style == "Random") return 10;
     return 1;
 }
 
@@ -300,7 +300,7 @@ void DecoPopup::onApplyPrompt(CCObject*) {
     }
 
     auto parsed = autodecor::parsePrompt(m_promptInput->getString());
-    m_opt.presetIndex = parsed.rainbow ? 9 : presetForStyle(parsed.style);
+    m_opt.presetIndex = parsed.rainbow ? 10 : presetForStyle(parsed.style);
     m_opt.density = std::clamp(static_cast<float>(parsed.density) / 100.f, 0.05f, 1.f);
     m_opt.glow = parsed.glow;
     m_opt.overridePrimaryColor = parsed.hasPrimaryColor;
