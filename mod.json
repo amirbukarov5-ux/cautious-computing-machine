@@ -5,7 +5,7 @@
   },
   "id": "autodecor.mobile",
   "name": "AUTO DECOR",
-  "version": "v0.3.0",
+  "version": "0.3.1",
   "developer": "AUTO DECOR Project",
   "description": "Offline procedural decorator with presets and natural-language style prompts.",
   "tags": [
@@ -126,7 +126,6 @@
     "deco-editor-layer": {
       "type": "int",
       "name": "Deco Editor Layer",
-      "description": "Put all generated decoration on this editor layer so you can hide or lock it easily. <cy>0</c> = don't change the layer.",
       "default": 0,
       "min": 0,
       "max": 99,
