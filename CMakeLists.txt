@@ -5,7 +5,8 @@ project(AutoDecor VERSION 0.2.0)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "*.cpp")
+# Only compile the mod sources. Native tests in tests/ are not part of the .geode.
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
