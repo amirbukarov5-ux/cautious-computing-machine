@@ -136,7 +136,7 @@ void DecoPopup::loadState() {
     auto mod = Mod::get();
     int count = static_cast<int>(autodeco::presets().size());
     m_opt.presetIndex = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("preset", 0)), 0, count - 1);
-    m_opt.density = std::clamp(static_cast<float>(mod->getSavedValue<double>("density", 0.6)), 0.05f, 1.f);
+    m_opt.density = std::clamp(static_cast<float>(mod->getSavedValue<double>("density-v04", 0.8)), 0.05f, 1.f);
     m_opt.sectionPercent = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("section-percent", 100)), 5, 100);
     for (auto const& t : kToggles) m_opt.*(t.member) = mod->getSavedValue<bool>(t.key, t.defaultValue);
     m_opt.seed = randomSeed();
@@ -145,7 +145,7 @@ void DecoPopup::loadState() {
 void DecoPopup::saveState() {
     auto mod = Mod::get();
     mod->setSavedValue<int64_t>("preset", m_opt.presetIndex);
-    mod->setSavedValue<double>("density", m_opt.density);
+    mod->setSavedValue<double>("density-v04", m_opt.density);
     mod->setSavedValue<int64_t>("section-percent", m_opt.sectionPercent);
     for (auto const& t : kToggles) mod->setSavedValue<bool>(t.key, m_opt.*(t.member));
 }
