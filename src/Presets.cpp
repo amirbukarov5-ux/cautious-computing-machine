@@ -664,11 +664,14 @@ Preset makeChaos(uint32_t seed) {
     // Pool pieces from the other presets and take a random handful of each kind.
     auto const& all = presets();
     std::vector<Piece> top, hang, props, bg;
-    for (size_t i = 0; i + 1 < all.size(); ++i) {  // skip the chaos placeholder itself
-        top.insert(top.end(), all[i].top.begin(), all[i].top.end());
-        hang.insert(hang.end(), all[i].hang.begin(), all[i].hang.end());
-        props.insert(props.end(), all[i].props.begin(), all[i].props.end());
-        bg.insert(bg.end(), all[i].bg.begin(), all[i].bg.end());
+    std::vector<Preset const*> sources;
+    for (auto const& source : all) {
+        if (source.randomPalette) continue;  // skip the Chaos placeholder, wherever it sits
+        sources.push_back(&source);
+        top.insert(top.end(), source.top.begin(), source.top.end());
+        hang.insert(hang.end(), source.hang.begin(), source.hang.end());
+        props.insert(props.end(), source.props.begin(), source.props.end());
+        bg.insert(bg.end(), source.bg.begin(), source.bg.end());
     }
     auto take = [&](std::vector<Piece>& src, std::vector<Piece>& dst, size_t n) {
         std::shuffle(src.begin(), src.end(), g);
@@ -681,7 +684,7 @@ Preset makeChaos(uint32_t seed) {
 
     // Chaos pieces were authored against other palettes; that's fine because
     // slots are palette-relative.
-    auto const& src = all[static_cast<size_t>(g() % (all.size() - 1))];
+    auto const& src = *sources[static_cast<size_t>(g() % sources.size())];
     p.outlineId = src.outlineId;
     p.glowId = src.glowId;
     p.topChance = rf(0.25f, 0.5f);
