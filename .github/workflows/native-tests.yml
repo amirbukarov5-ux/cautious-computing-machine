@@ -1,0 +1,31 @@
+name: AUTO DECOR Native Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-decor-native-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test procedural generator
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -I src \
+            tests/test_generator.cpp src/Generator.cpp src/Presets.cpp \
+            -o test_generator
+          ./test_generator
+
+      - name: Test prompt parser
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -I src \
+            tests/test_prompt.cpp src/Prompt.cpp \
+            -o test_prompt
+          ./test_prompt
