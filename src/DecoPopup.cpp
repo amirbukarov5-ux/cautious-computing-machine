@@ -88,6 +88,11 @@ DecoPopup::~DecoPopup() {
 
 bool DecoPopup::init() {
     if (!Popup::init(440.f, 350.f)) return false;
+    // Dark translucent skin keeps the compact editor panel readable over the level.
+    if (m_bgSprite) {
+        m_bgSprite->setColor(ccc3(8, 10, 16));
+        m_bgSprite->setOpacity(208);
+    }
     g_open = true;
 
     this->loadState();
