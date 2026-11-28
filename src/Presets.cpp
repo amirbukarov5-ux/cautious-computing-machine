@@ -489,6 +489,68 @@ Preset chaosPlaceholder() {
     return p;
 }
 
+Rgb hsv(float h, float s, float v);
+
+Preset styledVariant(Preset const& a, Preset const& b, char const* name, float hue, uint32_t seed) {
+    Preset p = a;
+    p.name = name;
+    p.description = "Distinct shape mix, layered background and a dedicated colour theme.\\nProcedural style variant for full-level decoration.";
+
+    auto remix = [&](std::vector<Piece> const& left, std::vector<Piece> const& right,
+                     size_t count, float scaleBias, int zLayer, int zOrder) {
+        std::vector<Piece> result;
+        result.reserve(count);
+        for (size_t i = 0; i < count; ++i) {
+            Piece piece;
+            bool useLeft = (i % 2 == 0);
+            if ((useLeft && !left.empty()) || right.empty()) {
+                piece = left[(seed + i * 3u) % left.size()];
+            } else {
+                piece = right[(seed * 7u + i * 5u) % right.size()];
+            }
+            float factor = scaleBias * (0.90f + 0.08f * static_cast<float>((i + seed) % 4u));
+            piece.scaleMin = std::clamp(piece.scaleMin * factor, 0.55f, 5.5f);
+            piece.scaleMax = std::clamp(piece.scaleMax * factor, piece.scaleMin + 0.08f, 6.5f);
+            piece.weight *= (i % 3u == 0u) ? 1.25f : 0.82f;
+            piece.zLayer = zLayer;
+            piece.zOrder = zOrder - static_cast<int>(i % 3u);
+            result.push_back(piece);
+        }
+        return result;
+    };
+
+    p.top  = remix(a.top,  b.top,  7, 0.96f, 3, 2);
+    p.hang = remix(a.hang, b.hang, 6, 1.02f, 1, -2);
+    p.props = remix(a.props, b.props, 7, 1.08f, -1, -3);
+    p.bg = remix(a.bg, b.bg, 9, 1.12f, -3, -9);
+
+    float h = hue;
+    p.palette = Palette{
+        .bg = hsv(h, 0.62f, 0.075f),
+        .ground = hsv(h, 0.58f, 0.13f),
+        .ground2 = hsv(h, 0.55f, 0.20f),
+        .line = hsv(h + 0.10f, 0.82f, 0.96f),
+        .layout = hsv(h, 0.45f, 0.22f),
+        .primary = hsv(h + 0.015f, 0.82f, 0.82f),
+        .secondary = hsv(h + 0.045f, 0.72f, 0.52f),
+        .accent = hsv(h + 0.18f, 0.92f, 1.0f),
+        .dark = hsv(h, 0.48f, 0.105f),
+        .light = hsv(h + 0.02f, 0.12f, 0.95f),
+        .glow = hsv(h + 0.18f, 0.90f, 1.0f)
+    };
+    p.outlineId = (seed & 1u) ? a.outlineId : b.outlineId;
+    p.outlineSlot = Slot::Accent;
+    p.glowId = (seed & 2u) ? a.glowId : b.glowId;
+    p.glowSlot = Slot::Glow;
+    p.topChance = std::clamp(0.35f + 0.025f * static_cast<float>(seed % 8u), 0.30f, 0.55f);
+    p.hangChance = std::clamp(0.22f + 0.025f * static_cast<float>((seed + 2u) % 8u), 0.18f, 0.42f);
+    p.sideChance = 0.12f + 0.02f * static_cast<float>(seed % 5u);
+    p.propChance = 0.08f + 0.012f * static_cast<float>(seed % 4u);
+    p.bgChance = 0.66f;
+    p.randomPalette = false;
+    return p;
+}
+
 std::vector<Preset> buildAll() {
     std::vector<Preset> v;
     v.push_back(slaughterhouse());
@@ -502,6 +564,43 @@ std::vector<Preset> buildAll() {
     v.push_back(akashicRTX());
     v.push_back(minimalClean());
     v.push_back(chaosPlaceholder());
+
+    // Original, locally-authored style families. Variants remix the actual
+    // object pools as well as palettes, so they are not colour-only duplicates.
+    std::vector<Preset> const core(v.begin(), v.begin() + 10);
+    struct StyleDef { char const* name; float hue; int a; int b; };
+    static StyleDef const variants[] = {
+        {"Inferno",       0.035f, 0, 2},
+        {"Lumen",         0.58f,  9, 7},
+        {"Cyberpunk",     0.76f,  7, 8},
+        {"Aurora",        0.46f,  6, 4},
+        {"Reactor",       0.30f,  5, 7},
+        {"Abyss",         0.62f,  1, 3},
+        {"Plasma",        0.88f,  4, 7},
+        {"Obsidian",      0.02f,  1, 0},
+        {"Sakura",        0.91f,  9, 6},
+        {"Emerald",       0.34f,  5, 6},
+        {"Solar Flare",   0.12f,  2, 4},
+        {"Deep Space",    0.68f,  8, 1},
+        {"Voltage",       0.54f,  7, 4},
+        {"Glacier",       0.55f,  6, 9},
+        {"Magma",         0.015f, 0, 5},
+        {"Circuit",       0.49f,  7, 5},
+        {"Void",          0.73f,  1, 9},
+        {"Prism",         0.82f,  8, 3},
+        {"Rose Quartz",   0.94f,  6, 9},
+        {"Steelworks",    0.08f,  5, 1},
+        {"Starforge",     0.10f,  8, 0},
+        {"Blood Moon",    0.98f,  2, 1},
+        {"Golden Age",    0.115f, 3, 5}
+    };
+    for (size_t i = 0; i < std::size(variants); ++i) {
+        auto const& def = variants[i];
+        v.push_back(styledVariant(core[static_cast<size_t>(def.a)],
+                                  core[static_cast<size_t>(def.b)],
+                                  def.name, def.hue,
+                                  static_cast<uint32_t>(i + 11u)));
+    }
     return v;
 }
 
