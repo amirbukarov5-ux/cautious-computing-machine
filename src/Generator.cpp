@@ -410,7 +410,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
 
         // Use a tighter, density-scaled grid so background clusters cover long levels more consistently.
         // Each cluster is still gated by the conservative occupancy clearance test below.
-        float spacing = 390.f - 150.f * d;
+        float spacing = 310.f - 115.f * d;
         float x0 = (minCx - 4) * CELL;
         float x1 = (maxCx + 4) * CELL;
         float y0 = std::max(0.f, (minCy - 8) * CELL);
@@ -425,7 +425,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
 
         for (float gx = x0; gx <= x1 && !em.full(); gx += spacing) {
             for (float gy = y0; gy <= y1 && !em.full(); gy += spacing) {
-                if (!rng.chance(std::clamp(0.62f + 0.30f * d, 0.62f, 0.92f))) continue;
+                if (!rng.chance(std::clamp(0.76f + 0.22f * d, 0.76f, 0.96f))) continue;
                 float x = gx + rng.range(-spacing * 0.12f, spacing * 0.12f);
                 float y = gy + rng.range(-spacing * 0.12f, spacing * 0.12f);
                 if (y < 0.f || !clearAround(x, y, 4)) continue;
@@ -444,16 +444,16 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                           hub->main, hub->detail, -3, -12);
 
                 // Three smaller gears form an intentional orbit around the hub.
-                float orbit = rng.range(78.f, 108.f);
-                float angles[3] = {35.f, 155.f, 275.f};
-                for (int i = 0; i < 3 && !em.full(); ++i) {
+                float orbit = rng.range(64.f, 96.f);
+                float angles[4] = {35.f, 125.f, 215.f, 305.f};
+                for (int i = 0; i < 4 && !em.full(); ++i) {
                     Piece const* gear = gears[rng.next() % gears.size()];
                     float rad = angles[i] * 0.0174532925f;
                     float sx = x + std::cos(rad) * orbit;
                     float sy = y + std::sin(rad) * orbit;
                     if (!clearAround(sx, sy, 2)) continue;
-                    float lo = std::max(0.85f, std::min(gear->scaleMin, 1.25f));
-                    float hi = std::max(lo, std::min(gear->scaleMax, 1.65f));
+                    float lo = std::max(0.72f, std::min(gear->scaleMin, 1.10f));
+                    float hi = std::max(lo, std::min(gear->scaleMax, 1.45f));
                     float scale = rng.range(lo, hi);
                     float rot = gear->randomRot ? rng.range(0.f, 360.f) : 0.f;
                     em.object(gear->id, sx, sy, rot, scale, false, false,
@@ -461,10 +461,10 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                 }
 
                 // Two small signature shapes add rings / geometry around each hub.
-                for (int i = 0; i < 2 && !em.full() && !accents.empty(); ++i) {
+                for (int i = 0; i < 3 && !em.full() && !accents.empty(); ++i) {
                     Piece const* detail = accents[rng.next() % accents.size()];
                     float angle = (i == 0 ? 95.f : 220.f) * 0.0174532925f;
-                    float radius = rng.range(118.f, 145.f);
+                    float radius = rng.range(100.f, 132.f);
                     float sx = x + std::cos(angle) * radius;
                     float sy = y + std::sin(angle) * radius;
                     if (!clearAround(sx, sy, 1)) continue;
