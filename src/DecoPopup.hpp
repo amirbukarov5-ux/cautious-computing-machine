@@ -27,6 +27,7 @@ protected:
     void onNextPreset(cocos2d::CCObject*);
     void onToggle(cocos2d::CCObject*);
     void onDensity(cocos2d::CCObject*);
+    void onSection(cocos2d::CCObject*);
     void onApplyPrompt(cocos2d::CCObject*);
     void onRoll(cocos2d::CCObject*);
     void onDecorate(cocos2d::CCObject*);
@@ -39,6 +40,7 @@ protected:
     cocos2d::CCLabelBMFont* m_desc1 = nullptr;
     cocos2d::CCLabelBMFont* m_desc2 = nullptr;
     cocos2d::CCLabelBMFont* m_densityLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_sectionLabel = nullptr;
     cocos2d::CCLabelBMFont* m_seedLabel = nullptr;
     std::array<cocos2d::CCLayerColor*, 6> m_swatches{};
     geode::TextInput* m_promptInput = nullptr;
