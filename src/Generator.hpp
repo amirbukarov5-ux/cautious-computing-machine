@@ -39,6 +39,8 @@ struct Options {
     bool sideDecor   = false;
     bool props       = true;
     bool background  = true;
+    bool structures  = true;           // add repeating pillars / wall-like background modules
+    int  sectionPercent = 100;         // decorate the first N percent of the level (100 = whole level)
     bool colors      = true;    // add colour triggers that apply the palette
 
     // UI-level flags (used by the editor bridge, ignored by the generator)
