@@ -1,0 +1,10 @@
+{
+  "geode": "v5.11.2",
+  "gd": { "android": "2.2081" },
+  "id": "autodecor.mobile",
+  "name": "AUTO DECOR",
+  "version": "v0.1.0",
+  "developer": "AUTO DECOR Project",
+  "description": "Mobile editor menu prototype for an offline decoration assistant.",
+  "tags": ["editor", "utility", "enhancement", "offline"]
+}
