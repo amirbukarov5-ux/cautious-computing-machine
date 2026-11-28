@@ -466,6 +466,117 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
+    // ---- 8b. Repeating structural background modules ------------------------
+    // The reference design uses a rhythm of columns, hubs and small accents
+    // across the full level. Build that rhythm from each preset's own visual
+    // object pool. Everything stays on a rear editor layer and outside occupied
+    // gameplay cells; no collision or hazard IDs are introduced.
+    if (opt.background && !preset.bg.empty() && !em.full()) {
+        std::vector<Piece const*> hubs;
+        std::vector<Piece const*> details;
+        std::vector<Piece const*> columns;
+        for (auto const& piece : preset.bg) {
+            if (piece.id == 85 || piece.id == 86 || piece.id == 87 ||
+                piece.id == 678 || piece.id == 679) hubs.push_back(&piece);
+            else details.push_back(&piece);
+        }
+        for (auto const& piece : preset.hang) {
+            if (piece.id == 41 || piece.id == 106 || piece.id == 110 ||
+                piece.id == 151 || piece.id == 16 || piece.id == 17 ||
+                piece.id == 15) columns.push_back(&piece);
+        }
+        if (hubs.empty()) hubs = details.empty() ? std::vector<Piece const*>{} : details;
+        if (details.empty()) details = hubs;
+        if (columns.empty() && !preset.hang.empty()) {
+            for (auto const& piece : preset.hang) columns.push_back(&piece);
+        }
+
+        if (!hubs.empty() && !details.empty()) {
+            float step = 390.f - 130.f * d;
+            float firstX = (minCx * CELL) + step * 0.5f;
+            float lastX = maxCx * CELL;
+            std::unordered_set<int64_t> structuralCells;
+
+            auto addColumn = [&](Piece const* piece, float x, float y, float scale) {
+                if (!piece || !clearAround(x, y, 1)) return;
+                int cx = static_cast<int>(std::floor(x / CELL));
+                int cy = static_cast<int>(std::floor(y / CELL));
+                if (structuralCells.contains(cellKey(cx, cy))) return;
+                em.object(piece->id, x, y, 0.f, scale, false, false,
+                          piece->main, piece->detail, -3, -15);
+                structuralCells.insert(cellKey(cx, cy));
+            };
+
+            for (float x = firstX; x <= lastX && !em.full(); x += step) {
+                // Find a clean band above the highest gameplay geometry.
+                float y = (maxCy + 4) * CELL;
+                bool found = false;
+                for (int rise = 0; rise <= 8; ++rise) {
+                    float candidate = y + rise * CELL;
+                    if (clearAround(x, candidate, 2)) {
+                        y = candidate;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) continue;
+
+                Piece const* hub = hubs[rng.next() % hubs.size()];
+                float hs = rng.range(2.2f, 3.5f);
+                float hr = hub->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                em.object(hub->id, x, y, hr, hs, false, false,
+                          hub->main, hub->detail, -3, -16);
+
+                // Two counterbalanced side hubs make each module read as a
+                // deliberate structure rather than an isolated gear pile.
+                for (int side : {-1, 1}) {
+                    Piece const* small = hubs[rng.next() % hubs.size()];
+                    float sx = x + static_cast<float>(side) * 112.f;
+                    float sy = y + (side < 0 ? -58.f : 58.f);
+                    if (!clearAround(sx, sy, 1)) continue;
+                    float sr = small->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                    em.object(small->id, sx, sy, sr, rng.range(0.85f, 1.35f),
+                              false, false, small->main, small->detail, -3, -14);
+                }
+
+                // Repeated narrow vertical supports / chains around the hub.
+                if (!columns.empty()) {
+                    Piece const* col = columns[rng.next() % columns.size()];
+                    addColumn(col, x - 165.f, y + 20.f, 1.05f);
+                    addColumn(col, x - 165.f, y - 58.f, 1.05f);
+                    addColumn(col, x + 165.f, y + 20.f, 1.05f);
+                    addColumn(col, x + 165.f, y - 58.f, 1.05f);
+                }
+
+                // Four small signature details add rings, sparks or geometry.
+                for (int i = 0; i < 4 && !em.full(); ++i) {
+                    Piece const* detail = details[rng.next() % details.size()];
+                    float angle = (45.f + 90.f * static_cast<float>(i)) * 0.0174532925f;
+                    float radius = rng.range(145.f, 178.f);
+                    float dx = x + std::cos(angle) * radius;
+                    float dy = y + std::sin(angle) * radius;
+                    if (!clearAround(dx, dy, 0)) continue;
+                    float rot = detail->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                    em.object(detail->id, dx, dy, rot, rng.range(0.75f, 1.25f),
+                              false, false, detail->main, detail->detail, -3, -12);
+                }
+
+                // A second, lower row is used only when the layout leaves a
+                // genuinely open lower band; it is never forced through blocks.
+                if (minCy >= 10 && !em.full()) {
+                    float lowerY = (minCy - 4) * CELL;
+                    if (lowerY > 90.f && clearAround(x, lowerY, 2)) {
+                        Piece const* lower = hubs[rng.next() % hubs.size()];
+                        float lr = lower->randomRot ? rng.range(0.f, 360.f) : 0.f;
+                        em.object(lower->id, x + step * 0.42f, lowerY, lr,
+                                  rng.range(1.7f, 2.6f), false, false,
+                                  lower->main, lower->detail, -3, -13);
+                    }
+                }
+            }
+        }
+    }
+
     out.capped = em.full();
 
     // ---- 9. Colour triggers that apply the palette ---------------------------
