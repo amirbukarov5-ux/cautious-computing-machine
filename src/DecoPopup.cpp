@@ -125,7 +125,7 @@ bool DecoPopup::init() {
     this->refreshValues();
 
     // Keep the full control layout readable while taking less screen space on phones.
-    this->setScale(0.88f);
+    this->setScale(0.80f);
     return true;
 }
 
