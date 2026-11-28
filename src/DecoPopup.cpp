@@ -35,6 +35,7 @@ ToggleDef const kToggles[] = {
     {"Background",    "opt-background",   &autodeco::Options::background,   true},
 
     {"Theme Colors",  "opt-colors",       &autodeco::Options::colors,       true},
+    {"Structure",     "opt-structure",    &autodeco::Options::structures,   true},
     {"Selected Only", "opt-selected",     &autodeco::Options::selectedOnly, false},
     {"Replace Last",  "opt-replace",      &autodeco::Options::replaceLast,  true},
 };
@@ -42,6 +43,29 @@ constexpr size_t kToggleCount = sizeof(kToggles) / sizeof(kToggles[0]);
 
 int presetForStyle(std::string const& style) {
     if (style == "Slaughterhouse") return 0;
+    if (style == "Inferno") return 11;
+    if (style == "Lumen") return 12;
+    if (style == "Cyberpunk") return 13;
+    if (style == "Aurora") return 14;
+    if (style == "Reactor") return 15;
+    if (style == "Abyss") return 16;
+    if (style == "Plasma") return 17;
+    if (style == "Obsidian") return 18;
+    if (style == "Sakura") return 19;
+    if (style == "Emerald") return 20;
+    if (style == "Solar Flare") return 21;
+    if (style == "Deep Space" || style == "Space") return 22;
+    if (style == "Voltage") return 23;
+    if (style == "Glacier") return 24;
+    if (style == "Magma") return 25;
+    if (style == "Circuit") return 26;
+    if (style == "Void") return 27;
+    if (style == "Prism") return 28;
+    if (style == "Rose Quartz") return 29;
+    if (style == "Steelworks") return 30;
+    if (style == "Starforge") return 31;
+    if (style == "Blood Moon") return 32;
+    if (style == "Golden Age") return 33;
     if (style == "Acheron" || style == "Modern") return 1;
     if (style == "Blood" || style == "Bloodbath") return 2;
     if (style == "Fire" || style == "Sunset") return 3;
@@ -87,7 +111,7 @@ DecoPopup::~DecoPopup() {
 }
 
 bool DecoPopup::init() {
-    if (!Popup::init(440.f, 350.f)) return false;
+    if (!Popup::init(440.f, 390.f)) return false;
     // Dark translucent skin keeps the compact editor panel readable over the level.
     if (m_bgSprite) {
         m_bgSprite->setColor(ccc3(8, 10, 16));
@@ -113,6 +137,7 @@ void DecoPopup::loadState() {
     int count = static_cast<int>(autodeco::presets().size());
     m_opt.presetIndex = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("preset", 0)), 0, count - 1);
     m_opt.density = std::clamp(static_cast<float>(mod->getSavedValue<double>("density", 0.6)), 0.05f, 1.f);
+    m_opt.sectionPercent = std::clamp(static_cast<int>(mod->getSavedValue<int64_t>("section-percent", 100)), 5, 100);
     for (auto const& t : kToggles) m_opt.*(t.member) = mod->getSavedValue<bool>(t.key, t.defaultValue);
     m_opt.seed = randomSeed();
 }
@@ -121,6 +146,7 @@ void DecoPopup::saveState() {
     auto mod = Mod::get();
     mod->setSavedValue<int64_t>("preset", m_opt.presetIndex);
     mod->setSavedValue<double>("density", m_opt.density);
+    mod->setSavedValue<int64_t>("section-percent", m_opt.sectionPercent);
     for (auto const& t : kToggles) mod->setSavedValue<bool>(t.key, m_opt.*(t.member));
 }
 
@@ -225,21 +251,38 @@ void DecoPopup::buildUI() {
     auto rollBtn = CCMenuItemSpriteExtra::create(rollSpr, this, menu_selector(DecoPopup::onRoll));
     m_buttonMenu->addChildAtPosition(rollBtn, Anchor::Center, {180.f, -108.f});
 
+    // Level coverage selector. 100% is the whole level; smaller values
+    // decorate the first part, which is useful for testing one section safely.
+    auto sectionTitle = makeLabel("Section", "bigFont.fnt", 0.4f, true);
+    m_mainLayer->addChildAtPosition(sectionTitle, Anchor::Center, {-200.f, -135.f});
+    auto sectionArrow = [this](bool right, int dir) {
+        auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+        spr->setFlipX(right);
+        spr->setScale(0.55f);
+        auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(DecoPopup::onSection));
+        btn->setTag(dir);
+        return btn;
+    };
+    m_buttonMenu->addChildAtPosition(sectionArrow(false, -10), Anchor::Center, {-82.f, -135.f});
+    m_buttonMenu->addChildAtPosition(sectionArrow(true, 10), Anchor::Center, {120.f, -135.f});
+    m_sectionLabel = makeLabel("", "goldFont.fnt", 0.48f);
+    m_mainLayer->addChildAtPosition(m_sectionLabel, Anchor::Center, {20.f, -135.f});
+
     // Action buttons
     auto decorateBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Decorate", "goldFont.fnt", "GJ_button_01.png", 0.85f),
         this, menu_selector(DecoPopup::onDecorate));
-    m_buttonMenu->addChildAtPosition(decorateBtn, Anchor::Center, {-110.f, -146.f});
+    m_buttonMenu->addChildAtPosition(decorateBtn, Anchor::Center, {-110.f, -171.f});
 
     auto undoBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Undo Last", "goldFont.fnt", "GJ_button_02.png", 0.7f),
         this, menu_selector(DecoPopup::onUndo));
-    m_buttonMenu->addChildAtPosition(undoBtn, Anchor::Center, {30.f, -146.f});
+    m_buttonMenu->addChildAtPosition(undoBtn, Anchor::Center, {30.f, -171.f});
 
     auto removeBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Remove All", "goldFont.fnt", "GJ_button_06.png", 0.7f),
         this, menu_selector(DecoPopup::onRemoveAll));
-    m_buttonMenu->addChildAtPosition(removeBtn, Anchor::Center, {145.f, -146.f});
+    m_buttonMenu->addChildAtPosition(removeBtn, Anchor::Center, {145.f, -171.f});
 }
 
 void DecoPopup::refreshPreset() {
@@ -271,6 +314,13 @@ void DecoPopup::refreshPreset() {
 void DecoPopup::refreshValues() {
     m_densityLabel->setString(fmt::format("{}%", static_cast<int>(std::lround(m_opt.density * 100.f))).c_str());
     m_seedLabel->setString(std::to_string(m_opt.seed).c_str());
+    if (m_sectionLabel) {
+        std::string section = (m_opt.sectionPercent >= 100)
+            ? "Whole Level (100%)"
+            : fmt::format("First {}%", m_opt.sectionPercent);
+        m_sectionLabel->setString(section.c_str());
+        m_sectionLabel->setScale(0.48f);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -330,6 +380,12 @@ void DecoPopup::onDensity(CCObject* sender) {
     int dir = static_cast<CCNode*>(sender)->getTag();
     float v = std::round((m_opt.density + 0.05f * static_cast<float>(dir)) * 100.f) / 100.f;
     m_opt.density = std::clamp(v, 0.05f, 1.f);
+    this->refreshValues();
+}
+
+void DecoPopup::onSection(CCObject* sender) {
+    int delta = static_cast<CCNode*>(sender)->getTag();
+    m_opt.sectionPercent = std::clamp(m_opt.sectionPercent + delta, 5, 100);
     this->refreshValues();
 }
 
