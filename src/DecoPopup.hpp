@@ -15,7 +15,7 @@ public:
     ~DecoPopup() override;
 
 protected:
-    bool init();
+    bool init() override;
 
     void loadState();
     void saveState();
