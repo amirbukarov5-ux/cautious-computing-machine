@@ -364,7 +364,19 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                 if (y < 0.f) continue;
                 int cx = static_cast<int>(std::floor(x / CELL));
                 int cy = static_cast<int>(std::floor(y / CELL));
-                if (!isFree(cx, cy) || !isFree(cx, cy + 1) || !isFree(cx, cy - 1)) continue;
+                // Background pieces can be several cells wide. Keep a generous
+                // two-cell safety buffer around every gameplay object (blocks,
+                // hazards, portals, orbs and triggers), not just the centre cell.
+                bool safe = true;
+                for (int ox = -2; ox <= 2 && safe; ++ox) {
+                    for (int oy = -2; oy <= 2; ++oy) {
+                        if (!isFree(cx + ox, cy + oy)) {
+                            safe = false;
+                            break;
+                        }
+                    }
+                }
+                if (!safe) continue;
                 Piece const* piece = pickPiece(preset.bg, rng);
                 if (!piece) continue;
                 float s = rng.range(piece->scaleMin, piece->scaleMax);
