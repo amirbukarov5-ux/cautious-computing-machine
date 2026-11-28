@@ -494,7 +494,7 @@ Rgb hsv(float h, float s, float v);
 Preset styledVariant(Preset const& a, Preset const& b, char const* name, float hue, uint32_t seed) {
     Preset p = a;
     p.name = name;
-    p.description = "Distinct shape mix, layered background and a dedicated colour theme.\\nProcedural style variant for full-level decoration.";
+    p.description = "Distinct shape mix, layered background and a dedicated colour theme.\nProcedural style variant for full-level decoration.";
 
     auto remix = [&](std::vector<Piece> const& left, std::vector<Piece> const& right,
                      size_t count, float scaleBias, int zLayer, int zOrder) {
@@ -503,7 +503,8 @@ Preset styledVariant(Preset const& a, Preset const& b, char const* name, float h
         for (size_t i = 0; i < count; ++i) {
             Piece piece;
             bool useLeft = (i % 2 == 0);
-            if (left.empty() && right.empty()) return result;\n            if ((useLeft && !left.empty()) || right.empty()) {
+            if (left.empty() && right.empty()) return result;
+            if ((useLeft && !left.empty()) || right.empty()) {
                 piece = left[(seed + i * 3u) % left.size()];
             } else {
                 piece = right[(seed * 7u + i * 5u) % right.size()];
