@@ -5,9 +5,9 @@
   },
   "id": "autodecor.mobile",
   "name": "AUTO DECOR",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "developer": "AUTO DECOR Project",
-  "description": "Offline procedural decorator with presets and natural-language style prompts.",
+  "description": "Full-level procedural decorator with 34 style variants, structural backgrounds and section coverage controls.",
   "tags": [
     "editor",
     "utility",
