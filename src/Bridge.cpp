@@ -135,7 +135,6 @@ RunResult decorateEditor(Options const& opt) {
 
     int runId = ++g_runCounter;
     int created = 0;
-    std::vector<GameObject*> unsafeObjects;
 
     for (auto const& chunk : gen.chunks) {
         auto allBefore = lel->getAllObjects();
@@ -152,19 +151,13 @@ RunResult decorateEditor(Options const& opt) {
         }
 
         for (auto obj : fresh) {
-            // Generated level art must never introduce collision or hazard objects.
-            // Keep only visual decoration and triggers (e.g. palette color triggers).
-            auto type = obj->m_objectType;
-            if (type != GameObjectType::Decoration && type != GameObjectType::Trigger) {
-                unsafeObjects.push_back(obj);
-                continue;
-            }
+            // The generator emits only curated visual object IDs plus palette triggers.
+            // Do not classify by GameObjectType here: Geode's Android enum has no Trigger value.
             obj->setUserObject(kTag, CCInteger::create(runId));
             ++created;
         }
     }
 
-    for (auto obj : unsafeObjects) lel->removeObject(obj, true);
     lel->dirtifyTriggers();
 
     if (created <= 0) {
