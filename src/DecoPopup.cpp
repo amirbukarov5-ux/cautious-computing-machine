@@ -2,6 +2,7 @@
 
 #include "Bridge.hpp"
 #include "Presets.hpp"
+#include "Prompt.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,20 @@ ToggleDef const kToggles[] = {
 };
 constexpr size_t kToggleCount = sizeof(kToggles) / sizeof(kToggles[0]);
 
+int presetForStyle(std::string const& style) {
+    if (style == "Slaughterhouse") return 0;
+    if (style == "Acheron" || style == "Modern") return 1;
+    if (style == "Blood" || style == "Bloodbath") return 2;
+    if (style == "Fire" || style == "Sunset") return 3;
+    if (style == "Pulse" || style == "Electric" || style == "Aqua" || style == "Space") return 4;
+    if (style == "Matrix") return 5;
+    if (style == "Crystal" || style == "Ice") return 6;
+    if (style == "Neon Tech" || style == "Cyberpunk" || style == "Glow") return 7;
+    if (style == "Minimal") return 8;
+    if (style == "Rainbow" || style == "Glitch" || style == "Random") return 9;
+    return 1;
+}
+
 uint32_t randomSeed() {
     std::random_device rd;
     return rd() % 1000000000u;
@@ -72,7 +87,7 @@ DecoPopup::~DecoPopup() {
 }
 
 bool DecoPopup::init() {
-    if (!Popup::init(440.f, 280.f)) return false;
+    if (!Popup::init(440.f, 350.f)) return false;
     g_open = true;
 
     this->loadState();
@@ -162,9 +177,23 @@ void DecoPopup::buildUI() {
         m_mainLayer->addChildAtPosition(label, Anchor::Center, {x + 14.f, y});
     }
 
+    // Natural-language prompt is parsed locally; no network request is made.
+    m_promptInput = TextInput::create(310.f, "Describe style, color, density...", "chatFont.fnt");
+    m_promptInput->setScale(0.75f);
+    m_promptInput->setMaxCharCount(120);
+    m_promptInput->setAlignment(Label::Alignment::Left);
+    m_promptInput->setID("autodecor-prompt-input");
+    m_mainLayer->addChildAtPosition(m_promptInput, Anchor::Center, {-25.f, -76.f});
+
+    auto applyPrompt = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("Apply", "goldFont.fnt", "GJ_button_02.png", 0.6f),
+        this, menu_selector(DecoPopup::onApplyPrompt));
+    applyPrompt->setID("autodecor-apply-prompt");
+    m_buttonMenu->addChildAtPosition(applyPrompt, Anchor::Center, {164.f, -76.f});
+
     // Density stepper
     auto densityTitle = makeLabel("Density", "bigFont.fnt", 0.4f, true);
-    m_mainLayer->addChildAtPosition(densityTitle, Anchor::Center, {-200.f, -76.f});
+    m_mainLayer->addChildAtPosition(densityTitle, Anchor::Center, {-200.f, -108.f});
 
     auto makeStep = [this](bool right, int dir) {
         auto spr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
@@ -174,36 +203,36 @@ void DecoPopup::buildUI() {
         btn->setTag(dir);
         return btn;
     };
-    m_buttonMenu->addChildAtPosition(makeStep(false, -1), Anchor::Center, {-105.f, -76.f});
-    m_buttonMenu->addChildAtPosition(makeStep(true, +1), Anchor::Center, {-35.f, -76.f});
+    m_buttonMenu->addChildAtPosition(makeStep(false, -1), Anchor::Center, {-105.f, -108.f});
+    m_buttonMenu->addChildAtPosition(makeStep(true, +1), Anchor::Center, {-35.f, -108.f});
     m_densityLabel = makeLabel("", "goldFont.fnt", 0.55f);
-    m_mainLayer->addChildAtPosition(m_densityLabel, Anchor::Center, {-70.f, -76.f});
+    m_mainLayer->addChildAtPosition(m_densityLabel, Anchor::Center, {-70.f, -108.f});
 
     // Seed + roll
     auto seedTitle = makeLabel("Seed", "bigFont.fnt", 0.4f, true);
-    m_mainLayer->addChildAtPosition(seedTitle, Anchor::Center, {20.f, -76.f});
+    m_mainLayer->addChildAtPosition(seedTitle, Anchor::Center, {20.f, -108.f});
     m_seedLabel = makeLabel("", "goldFont.fnt", 0.5f);
-    m_mainLayer->addChildAtPosition(m_seedLabel, Anchor::Center, {102.f, -76.f});
+    m_mainLayer->addChildAtPosition(m_seedLabel, Anchor::Center, {102.f, -108.f});
 
     auto rollSpr = ButtonSprite::create("Roll", "goldFont.fnt", "GJ_button_02.png", 0.6f);
     auto rollBtn = CCMenuItemSpriteExtra::create(rollSpr, this, menu_selector(DecoPopup::onRoll));
-    m_buttonMenu->addChildAtPosition(rollBtn, Anchor::Center, {180.f, -76.f});
+    m_buttonMenu->addChildAtPosition(rollBtn, Anchor::Center, {180.f, -108.f});
 
     // Action buttons
     auto decorateBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Decorate", "goldFont.fnt", "GJ_button_01.png", 0.85f),
         this, menu_selector(DecoPopup::onDecorate));
-    m_buttonMenu->addChildAtPosition(decorateBtn, Anchor::Center, {-110.f, -112.f});
+    m_buttonMenu->addChildAtPosition(decorateBtn, Anchor::Center, {-110.f, -146.f});
 
     auto undoBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Undo Last", "goldFont.fnt", "GJ_button_02.png", 0.7f),
         this, menu_selector(DecoPopup::onUndo));
-    m_buttonMenu->addChildAtPosition(undoBtn, Anchor::Center, {30.f, -112.f});
+    m_buttonMenu->addChildAtPosition(undoBtn, Anchor::Center, {30.f, -146.f});
 
     auto removeBtn = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Remove All", "goldFont.fnt", "GJ_button_06.png", 0.7f),
         this, menu_selector(DecoPopup::onRemoveAll));
-    m_buttonMenu->addChildAtPosition(removeBtn, Anchor::Center, {145.f, -112.f});
+    m_buttonMenu->addChildAtPosition(removeBtn, Anchor::Center, {145.f, -146.f});
 }
 
 void DecoPopup::refreshPreset() {
@@ -224,7 +253,9 @@ void DecoPopup::refreshPreset() {
     m_desc2->setString(d2.c_str());
 
     autodeco::Palette pal = preset.randomPalette ? autodeco::makeChaos(m_opt.seed).palette : preset.palette;
-    autodeco::Rgb colors[6] = {pal.bg, pal.layout, pal.primary, pal.secondary, pal.accent, pal.light};
+    autodeco::Rgb colors[6] = {pal.bg, pal.layout,
+        m_opt.overridePrimaryColor ? m_opt.primaryColor : pal.primary,
+        pal.secondary, pal.accent, pal.light};
     for (size_t i = 0; i < m_swatches.size(); ++i) {
         m_swatches[i]->setColor(ccc3(colors[i].r, colors[i].g, colors[i].b));
     }
@@ -241,12 +272,14 @@ void DecoPopup::refreshValues() {
 void DecoPopup::onPrevPreset(CCObject*) {
     int n = static_cast<int>(autodeco::presets().size());
     m_opt.presetIndex = (m_opt.presetIndex + n - 1) % n;
+    m_opt.overridePrimaryColor = false;
     this->refreshPreset();
 }
 
 void DecoPopup::onNextPreset(CCObject*) {
     int n = static_cast<int>(autodeco::presets().size());
     m_opt.presetIndex = (m_opt.presetIndex + 1) % n;
+    m_opt.overridePrimaryColor = false;
     this->refreshPreset();
 }
 
@@ -256,6 +289,34 @@ void DecoPopup::onToggle(CCObject* sender) {
     if (i >= kToggleCount) return;
     // The callback runs before the toggler flips, so the new value is the opposite.
     m_opt.*(kToggles[i].member) = !toggler->isToggled();
+}
+
+void DecoPopup::onApplyPrompt(CCObject*) {
+    if (!m_promptInput || m_promptInput->getString().empty()) {
+        FLAlertLayer::create("AUTO DECOR", "Enter a style description first.", "OK")->show();
+        return;
+    }
+
+    auto parsed = autodecor::parsePrompt(m_promptInput->getString());
+    m_opt.presetIndex = presetForStyle(parsed.style);
+    m_opt.density = std::clamp(static_cast<float>(parsed.density) / 100.f, 0.05f, 1.f);
+    m_opt.glow = parsed.glow;
+    m_opt.overridePrimaryColor = parsed.hasPrimaryColor;
+    if (parsed.hasPrimaryColor) {
+        m_opt.primaryColor = autodeco::Rgb{
+            static_cast<uint8_t>(std::clamp(parsed.primary.r, 0, 255)),
+            static_cast<uint8_t>(std::clamp(parsed.primary.g, 0, 255)),
+            static_cast<uint8_t>(std::clamp(parsed.primary.b, 0, 255))
+        };
+    }
+
+    this->refreshPreset();
+    this->refreshValues();
+    Notification::create("Prompt applied to AUTO DECOR", NotificationIcon::Success)->show();
+
+    if (parsed.move) {
+        Notification::create("Moving trigger effects are not included yet", NotificationIcon::Warning)->show();
+    }
 }
 
 void DecoPopup::onDensity(CCObject* sender) {
