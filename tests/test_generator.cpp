@@ -55,6 +55,21 @@ int main(int argc, char** argv) {
 
     auto const& ps = presets();
     std::printf("%zu presets, layout of %zu objects\n\n", ps.size(), layout.size());
+    if (ps.size() != 34) {
+        std::printf("expected 34 styles, got %zu\n", ps.size());
+        ++failures;
+    }
+    {
+        Options full;
+        Options partial;
+        partial.sectionPercent = 50;
+        auto fullResult = generate(layout, full);
+        auto partialResult = generate(layout, partial);
+        if (partialResult.error.size() || partialResult.sourceCount >= fullResult.sourceCount) {
+            std::printf("section percentage did not reduce source coverage\n");
+            ++failures;
+        }
+    }
 
     for (size_t i = 0; i < ps.size(); ++i) {
         Options o;
