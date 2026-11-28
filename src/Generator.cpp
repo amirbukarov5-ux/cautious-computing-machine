@@ -208,18 +208,27 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
     std::unordered_set<int64_t> srcSet;
     std::vector<Cell> src;
     int layoutMinCx = std::numeric_limits<int>::max();
-    int layoutMaxCx = std::numeric_limits<int>::min();                 // blocks that receive decoration
+    int layoutMaxCx = std::numeric_limits<int>::min();
+    for (auto const& o : layout) {
+        if (o.kind == Kind::Decoration) continue;
+        int cx = static_cast<int>(std::floor(o.x / CELL));
+        layoutMinCx = std::min(layoutMinCx, cx);
+        layoutMaxCx = std::max(layoutMaxCx, cx);
+    }
+    if (layoutMinCx == std::numeric_limits<int>::max()) {
+        out.error = "No gameplay layout objects were found.";
+        return out;
+    }
+    int sectionEnd = layoutMinCx + static_cast<int>(
+        (static_cast<long long>(layoutMaxCx - layoutMinCx) * std::clamp(opt.sectionPercent, 5, 100)) / 100);
 
     for (auto const& o : layout) {
         if (o.kind == Kind::Decoration) continue;
         int cx = static_cast<int>(std::floor(o.x / CELL));
         int cy = static_cast<int>(std::floor(o.y / CELL));
         int64_t k = cellKey(cx, cy);
-        layoutMinCx = std::min(layoutMinCx, cx);
-        layoutMaxCx = std::max(layoutMaxCx, cx);
         blocked.insert(k);
         if (o.kind == Kind::Solid || o.kind == Kind::Partial) solidish.insert(k);
-        int sectionEnd = layoutMinCx + static_cast<int>((static_cast<long long>(layoutMaxCx - layoutMinCx) * std::clamp(opt.sectionPercent, 5, 100)) / 100);
         if (o.kind == Kind::Solid && o.selected && cx <= sectionEnd && srcSet.insert(k).second) src.push_back({cx, cy});
     }
 
