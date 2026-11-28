@@ -1,6 +1,10 @@
 
 name: AUTO DECOR Android Build
 
+concurrency:
+  group: auto-decor-android-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
