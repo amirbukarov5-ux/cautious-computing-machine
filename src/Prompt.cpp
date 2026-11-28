@@ -5,6 +5,20 @@
 
 namespace autodecor {
 static std::string lower(std::string s) {
+    const std::pair<const char*, const char*> upperToLower[] = {
+        {"А","а"},{"Б","б"},{"В","в"},{"Г","г"},{"Д","д"},{"Е","е"},{"Ё","ё"},
+        {"Ж","ж"},{"З","з"},{"И","и"},{"Й","й"},{"К","к"},{"Л","л"},{"М","м"},
+        {"Н","н"},{"О","о"},{"П","п"},{"Р","р"},{"С","с"},{"Т","т"},{"У","у"},
+        {"Ф","ф"},{"Х","х"},{"Ц","ц"},{"Ч","ч"},{"Ш","ш"},{"Щ","щ"},{"Ъ","ъ"},
+        {"Ы","ы"},{"Ь","ь"},{"Э","э"},{"Ю","ю"},{"Я","я"}
+    };
+    for (auto const& pair : upperToLower) {
+        size_t pos = 0;
+        while ((pos = s.find(pair.first, pos)) != std::string::npos) {
+            s.replace(pos, std::char_traits<char>::length(pair.first), pair.second);
+            pos += std::char_traits<char>::length(pair.second);
+        }
+    }
     std::transform(s.begin(), s.end(), s.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return s;
@@ -22,13 +36,25 @@ Settings parsePrompt(std::string text) {
 
     const std::pair<const char*, const char*> aliases[] = {
         {"slaughterhouse", "Slaughterhouse"}, {"slaughter house", "Slaughterhouse"},
-        {"neon tech", "Neon Tech"}, {"neon", "Neon Tech"},
-        {"cyberpunk", "Cyberpunk"}, {"modern", "Modern"}, {"minimal", "Minimal"},
-        {"crystal", "Crystal"}, {"matrix", "Matrix"}, {"fire", "Fire"},
-        {"ice", "Ice"}, {"aqua", "Aqua"}, {"space", "Space"},
-        {"glitch", "Glitch"}, {"electric", "Electric"}, {"blood", "Blood"},
-        {"sunset", "Sunset"}, {"pulse", "Pulse"}, {"glow style", "Glow"},
-        {"rainbow", "Rainbow"}, {"random", "Random"}
+        {"слаутерхаус", "Slaughterhouse"}, {"слотерхаус", "Slaughterhouse"},
+        {"neon tech", "Neon Tech"}, {"neon", "Neon Tech"}, {"неон", "Neon Tech"},
+        {"cyberpunk", "Cyberpunk"}, {"киберпанк", "Cyberpunk"},
+        {"modern", "Modern"}, {"современный", "Modern"},
+        {"minimal", "Minimal"}, {"минимал", "Minimal"},
+        {"crystal", "Crystal"}, {"кристалл", "Crystal"},
+        {"matrix", "Matrix"}, {"матриц", "Matrix"},
+        {"fire", "Fire"}, {"огонь", "Fire"},
+        {"ice", "Ice"}, {"лёд", "Ice"}, {"лед", "Ice"},
+        {"aqua", "Aqua"}, {"аква", "Aqua"}, {"вода", "Aqua"},
+        {"space", "Space"}, {"космос", "Space"},
+        {"glitch", "Glitch"}, {"глитч", "Glitch"},
+        {"electric", "Electric"}, {"электр", "Electric"},
+        {"blood", "Blood"}, {"кров", "Blood"},
+        {"sunset", "Sunset"}, {"закат", "Sunset"},
+        {"pulse", "Pulse"}, {"пульс", "Pulse"},
+        {"glow style", "Glow"}, {"стиль свечения", "Glow"},
+        {"rainbow", "Rainbow"}, {"радуга", "Rainbow"}, {"радуж", "Rainbow"},
+        {"random", "Random"}, {"случайн", "Random"}, {"хаос", "Random"}
     };
     for (auto const& alias : aliases) {
         if (p.find(alias.first) != std::string::npos) {
