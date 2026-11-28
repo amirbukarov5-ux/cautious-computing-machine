@@ -498,7 +498,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
             std::unordered_set<int64_t> structuralCells;
 
             auto addColumn = [&](Piece const* piece, float x, float y, float scale) {
-                if (!piece || !clearAround(x, y, 1)) return;
+                if (em.full() || !piece || !clearAround(x, y, 1)) return;
                 int cx = static_cast<int>(std::floor(x / CELL));
                 int cy = static_cast<int>(std::floor(y / CELL));
                 if (structuralCells.contains(cellKey(cx, cy))) return;
@@ -530,6 +530,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                 // Two counterbalanced side hubs make each module read as a
                 // deliberate structure rather than an isolated gear pile.
                 for (int side : {-1, 1}) {
+                    if (em.full()) break;
                     Piece const* small = hubs[rng.next() % hubs.size()];
                     float sx = x + static_cast<float>(side) * 112.f;
                     float sy = y + (side < 0 ? -58.f : 58.f);
@@ -540,7 +541,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                 }
 
                 // Repeated narrow vertical supports / chains around the hub.
-                if (!columns.empty()) {
+                if (!columns.empty() && !em.full()) {
                     Piece const* col = columns[rng.next() % columns.size()];
                     addColumn(col, x - 165.f, y + 20.f, 1.05f);
                     addColumn(col, x - 165.f, y - 58.f, 1.05f);
