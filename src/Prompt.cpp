@@ -39,7 +39,8 @@ Settings parsePrompt(std::string text) {
 
     if (p.find("rainbow") != std::string::npos ||
         p.find("raduga") != std::string::npos ||
-        p.find("радуг") != std::string::npos) s.rainbow = true;
+        p.find("радуг") != std::string::npos ||
+        p.find("радуж") != std::string::npos) s.rainbow = true;
     if (p.find("pulse") != std::string::npos) s.pulse = true;
     if (p.find("move") != std::string::npos ||
         p.find("moving") != std::string::npos) s.move = true;
