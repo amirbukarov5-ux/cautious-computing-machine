@@ -412,7 +412,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                 if (!rng.chance(std::clamp(0.42f + 0.38f * d, 0.42f, 0.80f))) continue;
                 float x = gx + rng.range(-spacing * 0.12f, spacing * 0.12f);
                 float y = gy + rng.range(-spacing * 0.12f, spacing * 0.12f);
-                if (y < 0.f || !clearAround(x, y, 2)) continue;
+                if (y < 0.f || !clearAround(x, y, 4)) continue;
 
                 int cx = static_cast<int>(std::floor(x / CELL));
                 int cy = static_cast<int>(std::floor(y / CELL));
@@ -435,7 +435,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
                     float rad = angles[i] * 0.0174532925f;
                     float sx = x + std::cos(rad) * orbit;
                     float sy = y + std::sin(rad) * orbit;
-                    if (!clearAround(sx, sy, 1)) continue;
+                    if (!clearAround(sx, sy, 2)) continue;
                     float lo = std::max(0.85f, std::min(gear->scaleMin, 1.25f));
                     float hi = std::max(lo, std::min(gear->scaleMax, 1.65f));
                     float scale = rng.range(lo, hi);
